@@ -1,21 +1,36 @@
 window.PropertyApp = (() => {
-  // Resolve the API relative to this script instead of the current page URL.
-  // This works for nested pages (HOME, ADMIN, OWNER, LOGIN) and root-level renter.html.
-  const scriptUrl = document.currentScript ? document.currentScript.src : new URL('assets/api.js', location.href).href;
+  // Derive the API URL from this script so pages at the project root and in
+  // nested folders use the same PHP endpoint.
+  const scriptUrl = document.currentScript?.src || new URL('assets/api.js', location.href).href;
   const endpoint = new URL('../API/index.php', scriptUrl).toString();
+
   async function request(action, options = {}) {
     const method = options.method || 'GET';
     const url = `${endpoint}?action=${encodeURIComponent(action)}${options.query || ''}`;
-    const response = await fetch(url, {
-      method,
-      credentials: 'same-origin',
-      headers: options.body ? { 'Content-Type': 'application/json' } : {},
-      body: options.body ? JSON.stringify(options.body) : undefined
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Request failed.');
+    let response;
+    try {
+      response = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers: options.body ? { 'Content-Type': 'application/json' } : {},
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+    } catch (error) {
+      throw new Error(`Could not reach the PHP API at ${url}. Start Apache and open this site through http://localhost (not Live Server or a file URL).`);
+    }
+
+    const responseText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      const preview = responseText.replace(/\s+/g, ' ').slice(0, 180);
+      throw new Error(`The PHP API returned a non-JSON response (HTTP ${response.status}) at ${url}. Check Apache/PHP configuration. ${preview}`);
+    }
+    if (!response.ok) throw new Error(data.error || `API request failed with HTTP ${response.status} at ${url}.`);
     return data;
   }
+
   function escape(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }

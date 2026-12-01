@@ -1,8 +1,52 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Renter dashboard</title><link rel="stylesheet" href="assets/app.css"></head><body>
-<header class="page-header"><span class="eyebrow">RENTER SPACE</span><h1>Welcome, <span id="welcome-name">Renter</span></h1><p>Find a home, save favorites and keep track of your visits.</p></header><nav class="page-nav"><div class="page-nav-inner"><button class="active" data-section="properties">Explore homes</button><button data-section="favorites">Favorites</button><button data-section="book">Book a visit</button><button data-section="appointments">My visits</button><a class="nav-item logout" href="#">Sign out</a></div></nav>
-<main class="page-wrap"><div id="page-message" class="notice" hidden></div><div class="stats"><div class="stat-card" data-go="favorites"><span>Saved homes</span><strong id="fav-count">0</strong></div><div class="stat-card" data-go="appointments"><span>Visit requests</span><strong id="appt-count">0</strong></div><div class="stat-card" data-go="appointments"><span>Awaiting response</span><strong id="pending-count">0</strong></div></div>
-<section class="panel section" id="properties"><h2>Find your next home</h2><p class="panel-intro">Browse properties listed by local owners.</p><div class="toolbar"><input id="search" placeholder="Search by title or location"><select id="max-rent"><option value="">Any monthly rent</option><option value="20000">Up to 20,000 Tk</option><option value="40000">Up to 40,000 Tk</option><option value="60000">Up to 60,000 Tk</option></select></div><div id="property-list" class="property-grid"></div></section>
-<section class="panel section hidden" id="favorites"><h2>Your saved homes</h2><p class="panel-intro">Keep your favorite listings close at hand.</p><div id="favorite-list" class="property-grid"></div></section>
-<section class="panel section hidden" id="book"><h2>Request a visit</h2><p class="panel-intro">Choose a home and a convenient date and time.</p><form id="booking-form"><div class="field-grid"><div class="field full"><label for="property-id">Property</label><select id="property-id" required></select></div><div class="field"><label for="visit-date">Date</label><input id="visit-date" type="date" required></div><div class="field"><label for="visit-time">Time</label><select id="visit-time" required><option value="">Choose a time</option><option>10:00 AM</option><option>12:00 PM</option><option>3:00 PM</option><option>5:00 PM</option></select></div><div class="field full"><label for="note">Note (optional, 100 characters max)</label><textarea id="note" maxlength="100"></textarea></div></div><div id="booking-message" class="notice" hidden></div><div class="form-actions"><button class="primary-btn">Send visit request</button></div></form></section>
-<section class="panel section hidden" id="appointments"><h2>Your visit requests</h2><p class="panel-intro">Your request status is updated by the property owner.</p><div class="data-wrap"><table class="data-table"><thead><tr><th>Property</th><th>Date</th><th>Time</th><th>Note</th><th>Status</th></tr></thead><tbody id="appointment-rows"></tbody></table></div><p id="appointment-empty" class="empty-state hidden">No visit requests yet.</p></section></main><footer class="footer">Property Management System · Renter</footer>
-<script src="assets/api.js"></script><script src="renter.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renter dashboard</title>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <header class="page-header">
+    <span class="eyebrow">RENTER SPACE</span>
+    <h1>Welcome, <span id="welcome-name">Renter</span></h1>
+    <p>Find a home, save favorites and keep track of your visits.</p>
+  </header>
+  <nav class="page-nav">
+    <div class="page-nav-inner">
+      <button class="active" data-section="properties">Explore homes</button>
+      <button data-section="favorites">Favorites</button>
+      <button data-section="book">Book a visit</button>
+      <button data-section="appointments">My visits</button>
+      <a class="nav-item logout" href="#">Sign out</a>
+    </div>
+  </nav>
+  <main class="page-wrap">
+    <div id="page-message" class="notice" role="alert" hidden></div>
+    <div class="stats">
+      <button type="button" class="stat-card" data-go="favorites"><span>Saved homes</span><strong id="fav-count">0</strong></button>
+      <button type="button" class="stat-card" data-go="appointments"><span>Visit requests</span><strong id="appt-count">0</strong></button>
+      <button type="button" class="stat-card" data-go="appointments"><span>Awaiting response</span><strong id="pending-count">0</strong></button>
+    </div>
+    <section class="panel section" id="properties">
+      <h2>Find your next home</h2><p class="panel-intro">Browse properties listed by local owners.</p>
+      <div class="toolbar"><input id="search" type="search" placeholder="Search by title or location" aria-label="Search homes"><select id="max-rent" aria-label="Maximum rent"><option value="">Any monthly rent</option><option value="20000">Up to 20,000 Tk</option><option value="40000">Up to 40,000 Tk</option><option value="60000">Up to 60,000 Tk</option></select></div>
+      <div id="property-list" class="property-grid"><p class="empty-state">Loading homes…</p></div>
+    </section>
+    <section class="panel section hidden" id="favorites"><h2>Your saved homes</h2><p class="panel-intro">Keep your favorite listings close at hand.</p><div id="favorite-list" class="property-grid"></div></section>
+    <section class="panel section hidden" id="book">
+      <h2>Request a visit</h2><p class="panel-intro">Choose a home and a convenient date and time.</p>
+      <form id="booking-form"><div class="field-grid">
+        <div class="field full"><label for="property-id">Property</label><select id="property-id" required><option value="">Loading homes…</option></select></div>
+        <div class="field"><label for="visit-date">Date</label><input id="visit-date" type="date" required></div>
+        <div class="field"><label for="visit-time">Time</label><select id="visit-time" required><option value="">Choose a time</option><option>10:00 AM</option><option>12:00 PM</option><option>3:00 PM</option><option>5:00 PM</option></select></div>
+        <div class="field full"><label for="note">Note (optional, 100 characters max)</label><textarea id="note" maxlength="100"></textarea><small id="note-count" class="muted">0 / 100 characters</small></div>
+      </div><div id="booking-message" class="notice" role="status" hidden></div><div class="form-actions"><button class="primary-btn" type="submit">Send visit request</button></div></form>
+    </section>
+    <section class="panel section hidden" id="appointments"><h2>Your visit requests</h2><p class="panel-intro">Your request status is updated by the property owner.</p><div class="data-wrap"><table class="data-table"><thead><tr><th>Property</th><th>Date</th><th>Time</th><th>Note</th><th>Status</th></tr></thead><tbody id="appointment-rows"></tbody></table></div><p id="appointment-empty" class="empty-state hidden">No visit requests yet.</p></section>
+  </main>
+  <footer class="footer">Property Management System · Renter</footer>
+  <script src="assets/api.js"></script>
+  <script src="renter.js"></script>
+</body>
+</html>
