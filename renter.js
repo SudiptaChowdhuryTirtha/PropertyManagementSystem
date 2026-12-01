@@ -1,12 +1,179 @@
-let listings=[], saved=new Set(), visits=[], me=null;
-const byId=id=>document.getElementById(id);
-function section(name){document.querySelectorAll('.section').forEach(el=>el.classList.toggle('hidden',el.id!==name));document.querySelectorAll('[data-section]').forEach(el=>el.classList.toggle('active',el.dataset.section===name));if(name==='favorites')renderFavorites();if(name==='appointments')renderVisits();}
-function actions(p){const isSaved=saved.has(Number(p.id));return `<button class="${isSaved?'danger-btn':'secondary-btn'}" data-favorite="${p.id}">${isSaved?'♥ Saved':'♡ Save'}</button><button class="primary-btn" data-book="${p.id}">Book visit</button>`;}
-function renderListings(){const q=byId('search').value.toLowerCase(),max=Number(byId('max-rent').value)||Infinity;const list=listings.filter(p=>(`${p.title} ${p.location}`.toLowerCase().includes(q))&&Number(p.price)<=max);byId('property-list').innerHTML=list.length?list.map(p=>PropertyApp.card(p,actions(p))).join(''):'<p class="empty-state">No homes match your filters.</p>';}
-function renderFavorites(){const list=listings.filter(p=>saved.has(Number(p.id)));byId('favorite-list').innerHTML=list.length?list.map(p=>PropertyApp.card(p,actions(p))).join(''):'<p class="empty-state">No saved homes yet. Browse listings and tap Save.</p>';byId('fav-count').textContent=saved.size;}
-function renderVisits(){const filtered=visits;byId('appointment-rows').innerHTML=filtered.map(a=>`<tr><td><strong>${PropertyApp.escape(a.property)}</strong></td><td>${PropertyApp.escape(a.date)}</td><td>${PropertyApp.escape(a.time)}</td><td>${PropertyApp.escape(a.note||'—')}</td><td><span class="status ${a.status.toLowerCase()}">${PropertyApp.escape(a.status)}</span></td></tr>`).join('');byId('appointment-empty').classList.toggle('hidden',!!filtered.length);byId('appt-count').textContent=visits.length;byId('pending-count').textContent=visits.filter(a=>a.status==='Pending').length;}
-document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>section(b.dataset.section)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>section(b.dataset.go)));document.querySelector('.logout').addEventListener('click',e=>{e.preventDefault();PropertyApp.logout();});byId('search').addEventListener('input',renderListings);byId('max-rent').addEventListener('change',renderListings);
-document.addEventListener('click',async e=>{const fav=e.target.closest('[data-favorite]'),book=e.target.closest('[data-book]');try{if(fav){const result=await PropertyApp.request('favorites',{method:'POST',body:{property_id:Number(fav.dataset.favorite)}});result.saved?saved.add(Number(fav.dataset.favorite)):saved.delete(Number(fav.dataset.favorite));renderListings();renderFavorites();}if(book){byId('property-id').value=book.dataset.book;section('book');window.scrollTo({top:0,behavior:'smooth'});}}catch(err){PropertyApp.message(byId('page-message'),err.message,true);}});
-byId('booking-form').addEventListener('submit',async e=>{e.preventDefault();try{await PropertyApp.request('appointments',{method:'POST',body:{property_id:Number(byId('property-id').value),date:byId('visit-date').value,time:byId('visit-time').value,note:byId('note').value}});PropertyApp.message(byId('booking-message'),'Your visit request has been sent.');byId('booking-form').reset();await loadVisits();}catch(err){PropertyApp.message(byId('booking-message'),err.message,true);}});
-async function loadVisits(){visits=(await PropertyApp.request('appointments')).appointments;renderVisits();}
-(async()=>{try{me=await PropertyApp.currentUser();if(!me){location.href='LOGIN/login.html?redirect=../renter.html';return}if(me.role!=='renter'){location.href=me.role==='admin'?'ADMIN/admin.html':'OWNER/owner.html';return}byId('welcome-name').textContent=me.name;const d=await PropertyApp.request('properties');listings=d.properties;byId('property-id').innerHTML='<option value="">Choose a home</option>'+listings.map(p=>`<option value="${p.id}">${PropertyApp.escape(p.title)} — ${PropertyApp.escape(p.location)}</option>`).join('');const f=await PropertyApp.request('favorites');saved=new Set(f.favorites);renderListings();renderFavorites();await loadVisits();}catch(err){PropertyApp.message(byId('page-message'),err.message,true);}})();
+let listings = [];
+let favorites = new Set();
+let appointments = [];
+let currentUser = null;
+
+const $ = (id) => document.getElementById(id);
+const pageMessage = $('page-message');
+
+function showSection(sectionId) {
+  document.querySelectorAll('.section').forEach((section) => {
+    section.classList.toggle('hidden', section.id !== sectionId);
+  });
+  document.querySelectorAll('[data-section]').forEach((button) => {
+    const active = button.dataset.section === sectionId;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-current', active ? 'page' : 'false');
+  });
+  if (sectionId === 'favorites') renderFavorites();
+  if (sectionId === 'appointments') renderAppointments();
+}
+
+function propertyActions(property) {
+  const id = Number(property.id);
+  const isSaved = favorites.has(id);
+  return `<button type="button" class="${isSaved ? 'danger-btn' : 'secondary-btn'}" data-favorite="${id}" aria-pressed="${isSaved}">${isSaved ? '♥ Saved' : '♡ Save'}</button>
+    <button type="button" class="primary-btn" data-book="${id}">Book visit</button>`;
+}
+
+function renderProperties() {
+  const query = $('search').value.trim().toLowerCase();
+  const maxRent = Number($('max-rent').value) || Infinity;
+  const filtered = listings.filter((property) => {
+    const matchesText = `${property.title} ${property.location}`.toLowerCase().includes(query);
+    return matchesText && Number(property.price) <= maxRent;
+  });
+  $('property-list').innerHTML = filtered.length
+    ? filtered.map((property) => PropertyApp.card(property, propertyActions(property))).join('')
+    : '<p class="empty-state">No homes match your search. Try another location or rent range.</p>';
+}
+
+function renderFavorites() {
+  const savedProperties = listings.filter((property) => favorites.has(Number(property.id)));
+  $('favorite-list').innerHTML = savedProperties.length
+    ? savedProperties.map((property) => PropertyApp.card(property, propertyActions(property))).join('')
+    : '<p class="empty-state">No saved homes yet. Browse listings and tap Save.</p>';
+  $('fav-count').textContent = String(favorites.size);
+}
+
+function renderAppointments() {
+  $('appointment-rows').innerHTML = appointments.map((appointment) => {
+    const status = PropertyApp.escape(appointment.status || 'Pending');
+    return `<tr>
+      <td><strong>${PropertyApp.escape(appointment.property)}</strong></td>
+      <td>${PropertyApp.escape(appointment.date)}</td>
+      <td>${PropertyApp.escape(appointment.time)}</td>
+      <td>${PropertyApp.escape(appointment.note || '—')}</td>
+      <td><span class="status ${status.toLowerCase()}">${status}</span></td>
+    </tr>`;
+  }).join('');
+  $('appointment-empty').classList.toggle('hidden', appointments.length > 0);
+  $('appt-count').textContent = String(appointments.length);
+  $('pending-count').textContent = String(appointments.filter((a) => a.status === 'Pending').length);
+}
+
+function showApiError(error) {
+  PropertyApp.message(pageMessage, `${error.message} Check that Apache is running and open this site through http://localhost.`, true);
+  $('property-list').innerHTML = '<p class="empty-state">Could not load homes. Refresh the page after checking the PHP API.</p>';
+}
+
+async function reloadAppointments() {
+  const result = await PropertyApp.request('appointments');
+  appointments = Array.isArray(result.appointments) ? result.appointments : [];
+  renderAppointments();
+}
+
+// Keep all renter actions delegated so they continue to work after filtering/re-rendering cards.
+document.addEventListener('click', async (event) => {
+  const favoriteButton = event.target.closest('[data-favorite]');
+  const bookButton = event.target.closest('[data-book]');
+  if (!favoriteButton && !bookButton) return;
+
+  try {
+    if (favoriteButton) {
+      const propertyId = Number(favoriteButton.dataset.favorite);
+      const result = await PropertyApp.request('favorites', {
+        method: 'POST',
+        body: { property_id: propertyId }
+      });
+      if (result.saved) favorites.add(propertyId);
+      else favorites.delete(propertyId);
+      renderProperties();
+      renderFavorites();
+    }
+
+    if (bookButton) {
+      $('property-id').value = bookButton.dataset.book;
+      showSection('book');
+      $('visit-date').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  } catch (error) {
+    PropertyApp.message(pageMessage, error.message, true);
+  }
+});
+
+document.querySelectorAll('[data-section]').forEach((button) => {
+  button.addEventListener('click', () => showSection(button.dataset.section));
+});
+document.querySelectorAll('[data-go]').forEach((card) => {
+  card.addEventListener('click', () => showSection(card.dataset.go));
+});
+document.querySelector('.logout').addEventListener('click', (event) => {
+  event.preventDefault();
+  PropertyApp.logout();
+});
+$('search').addEventListener('input', renderProperties);
+$('max-rent').addEventListener('change', renderProperties);
+$('note').addEventListener('input', () => {
+  $('note-count').textContent = `${$('note').value.length} / 100 characters`;
+});
+
+$('booking-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = $('booking-message');
+  try {
+    await PropertyApp.request('appointments', {
+      method: 'POST',
+      body: {
+        property_id: Number($('property-id').value),
+        date: $('visit-date').value,
+        time: $('visit-time').value,
+        note: $('note').value.trim()
+      }
+    });
+    PropertyApp.message(message, 'Your visit request has been sent.');
+    event.currentTarget.reset();
+    $('note-count').textContent = '0 / 100 characters';
+    await reloadAppointments();
+  } catch (error) {
+    PropertyApp.message(message, error.message, true);
+  }
+});
+
+async function initializeRenterPage() {
+  try {
+    currentUser = await PropertyApp.currentUser();
+    if (!currentUser) {
+      location.href = 'LOGIN/login.html?redirect=../renter.html';
+      return;
+    }
+    if (currentUser.role !== 'renter') {
+      location.href = currentUser.role === 'admin' ? 'ADMIN/admin.html' : 'OWNER/owner.html';
+      return;
+    }
+
+    $('welcome-name').textContent = currentUser.name || 'Renter';
+    const [propertyResult, favoriteResult, appointmentResult] = await Promise.all([
+      PropertyApp.request('properties'),
+      PropertyApp.request('favorites'),
+      PropertyApp.request('appointments')
+    ]);
+
+    listings = Array.isArray(propertyResult.properties) ? propertyResult.properties : [];
+    favorites = new Set((favoriteResult.favorites || []).map(Number));
+    appointments = Array.isArray(appointmentResult.appointments) ? appointmentResult.appointments : [];
+
+    $('property-id').innerHTML = '<option value="">Choose a home</option>' + listings.map((property) =>
+      `<option value="${Number(property.id)}">${PropertyApp.escape(property.title)} — ${PropertyApp.escape(property.location)}</option>`
+    ).join('');
+
+    renderProperties();
+    renderFavorites();
+    renderAppointments();
+  } catch (error) {
+    showApiError(error);
+  }
+}
+
+initializeRenterPage();
