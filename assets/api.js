@@ -1,5 +1,8 @@
 window.PropertyApp = (() => {
-  const endpoint = '../API/index.php';
+  // Resolve the API relative to this script instead of the current page URL.
+  // This works for nested pages (HOME, ADMIN, OWNER, LOGIN) and root-level renter.html.
+  const scriptUrl = document.currentScript ? document.currentScript.src : new URL('assets/api.js', location.href).href;
+  const endpoint = new URL('../API/index.php', scriptUrl).toString();
   async function request(action, options = {}) {
     const method = options.method || 'GET';
     const url = `${endpoint}?action=${encodeURIComponent(action)}${options.query || ''}`;
