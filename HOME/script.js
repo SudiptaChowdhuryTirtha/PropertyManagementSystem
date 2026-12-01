@@ -1,34 +1,11 @@
-function renderProperties(list) {
-  const grid = document.getElementById("property-grid");
-  let html = "";
-
-  list.forEach(function (p) {
-    html += `
-            <div class="card">
-                ${p.isNew ? '<span class="badge-new">New</span>' : ""}
-                <button class="heart-btn" data-id="${p.id}">♡</button>
-                <a href="property.html?id=${p.id}" class="card-link">
-                    <img src="${p.image}" alt="${p.title}">
-                    <div class="card-body">
-                        <h3 class="card-price">${p.price.toLocaleString()} Tk <span>/ month</span></h3>
-                        <p class="card-title">${p.title}</p>
-                        <p class="card-location">${p.location}</p>
-                        <div class="card-meta">
-                            <span>🛏 ${p.beds} Bed</span>
-                            <span>🛁 ${p.baths} Bath</span>
-                            <span>📐 ${p.area} sqft</span>
-                        </div>
-                    </div>
-                </a>
-            </div>
-        `;
-  });
-
-  grid.innerHTML = html;
+let allProperties = [];
+const grid = document.getElementById('property-grid');
+function renderHome() {
+  const q = document.getElementById('location').value.trim().toLowerCase();
+  const type = document.getElementById('property-type').value;
+  const items = allProperties.filter(p => (!q || `${p.title} ${p.location}`.toLowerCase().includes(q)) && (type === 'any' || p.type === type));
+  document.getElementById('listing-summary').textContent = `${items.length} homes match your search.`;
+  grid.innerHTML = items.length ? items.map(p => PropertyApp.card(p, `<a class="primary-btn" href="../LOGIN/login.html">Book a visit</a>`)).join('') : '<p class="empty-state">No homes match those filters yet.</p>';
 }
-
-renderProperties(properties);
-
-document.addEventListener("click", function (e) {
-  const favBtn = e.target.closest(".btn-fav, .heart-btn");
-});
+document.getElementById('search-form').addEventListener('submit', event => { event.preventDefault(); renderHome(); document.querySelector('.listings').scrollIntoView({behavior:'smooth'}); });
+(async function init(){try{const data=await PropertyApp.request('properties');allProperties=data.properties;renderHome();}catch(e){grid.innerHTML=`<p class="empty-state">${PropertyApp.escape(e.message)} Start the PHP API to load listings.</p>`;}})();
