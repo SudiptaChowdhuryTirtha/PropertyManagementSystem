@@ -1,19 +1,26 @@
-const properties = [
-  { name: "Green Villa", location: "Dhanmondi", rent: 25000, rooms: 3 },
-  { name: "Lake View Apartment", location: "Gulshan", rent: 40000, rooms: 4 },
-  { name: "Family Flat", location: "Mirpur", rent: 15000, rooms: 2 },
-  { name: "Student Room", location: "Kuril", rent: 8000, rooms: 1 },
-  { name: "Sunny Duplex", location: "Uttara", rent: 35000, rooms: 5 },
-  { name: "Cozy Studio", location: "Banani", rent: 18000, rooms: 1 }
-];
+// shared data: same localStorage keys as the login and admin pages
+let user = JSON.parse(localStorage.getItem("user") || "null");
+let renterName = "Renter";
+if (user !== null && user.name !== "") {
+  renterName = user.name;
+}
 
-let favorites = [];
+// properties: the list saved by admin, or the starting list from HOME/property.js
+let propertyList = JSON.parse(localStorage.getItem("properties") || "null");
+if (propertyList === null) {
+  propertyList = properties;
+}
 
-let appointments = [
-  { property: "Lake View Apartment", date: "2026-11-02", time: "10:00 AM", note: "Need parking info", status: "Approved" },
-  { property: "Family Flat", date: "2026-11-05", time: "3:00 PM", note: "—", status: "Rejected" },
-  { property: "Green Villa", date: "2026-11-08", time: "12:00 PM", note: "Coming with family", status: "Pending" }
-];
+let favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
+let appointments = JSON.parse(localStorage.getItem("appointments") || "[]");
+
+function saveFavorites() {
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+}
+
+function saveAppointments() {
+  localStorage.setItem("appointments", JSON.stringify(appointments));
+}
 
 let currentFilter = "All";
 
@@ -39,27 +46,27 @@ function showProperties() {
   let text = "";
   let found = 0;
 
-  for (let i = 0; i < properties.length; i++) {
-    let p = properties[i];
-    let nameMatch = p.name.toLowerCase().indexOf(search) !== -1;
+  for (let i = 0; i < propertyList.length; i++) {
+    let p = propertyList[i];
+    let nameMatch = p.title.toLowerCase().indexOf(search) !== -1;
     let locationMatch = p.location.toLowerCase().indexOf(search) !== -1;
-    let rentMatch = maxRent === "all" || p.rent <= maxRent;
+    let rentMatch = maxRent === "all" || p.price <= maxRent;
 
     if ((nameMatch || locationMatch) && rentMatch) {
       found++;
 
       let favText = "♡ Favorite";
       let favClass = "fav-btn";
-      if (favorites.includes(p.name)) {
+      if (favorites.includes(p.id)) {
         favText = "Saved";
         favClass = "fav-btn saved";
       }
 
       text += "<div class='card'>" +
                 "<span class='pill'>" + p.location + "</span>" +
-                "<h3>" + p.name + "</h3>" +
-                "<p class='details'>" + p.rooms + " room(s)</p>" +
-                "<p class='rent'>" + p.rent + " Tk <span class='per'>/ month</span></p>" +
+                "<h3>" + p.title + "</h3>" +
+                "<p class='details'>" + p.beds + " bed(s) · " + p.baths + " bath(s)</p>" +
+                "<p class='rent'>" + p.price + " Tk <span class='per'>/ month</span></p>" +
                 "<button class='" + favClass + "' onclick='toggleFavorite(" + i + ")'>" + favText + "</button>" +
                 "<button onclick='bookProperty(" + i + ")'>Book Visit</button>" +
               "</div>";
@@ -74,19 +81,20 @@ function showProperties() {
 }
 
 function toggleFavorite(i) {
-  let name = properties[i].name;
+  let id = propertyList[i].id;
 
-  if (favorites.includes(name)) {
+  if (favorites.includes(id)) {
     let newList = [];
     for (let j = 0; j < favorites.length; j++) {
-      if (favorites[j] !== name) {
+      if (favorites[j] !== id) {
         newList.push(favorites[j]);
       }
     }
     favorites = newList;
   } else {
-    favorites.push(name);
+    favorites.push(id);
   }
+  saveFavorites();
 
   showProperties();
   showFavorites();
@@ -95,13 +103,13 @@ function toggleFavorite(i) {
 
 function showFavorites() {
   let text = "";
-  for (let i = 0; i < properties.length; i++) {
-    let p = properties[i];
-    if (favorites.includes(p.name)) {
+  for (let i = 0; i < propertyList.length; i++) {
+    let p = propertyList[i];
+    if (favorites.includes(p.id)) {
       text += "<div class='fav-item'>" +
                 "<div>" +
-                  "<h4>" + p.name + "</h4>" +
-                  "<p>" + p.location + " · " + p.rooms + " room(s) · " + p.rent + " Tk / month</p>" +
+                  "<h4>" + p.title + "</h4>" +
+                  "<p>" + p.location + " · " + p.beds + " bed(s) · " + p.price + " Tk / month</p>" +
                 "</div>" +
                 "<div class='fav-actions'>" +
                   "<button onclick='bookProperty(" + i + ")'>Book Visit</button>" +
@@ -118,16 +126,16 @@ function showFavorites() {
 
 function fillPropertySelect() {
   let text = "<option value=''>-- Select Property --</option>";
-  for (const p of properties) {
-    text += "<option value='" + p.name + "'>" + p.name + " (" + p.location + ")</option>";
+  for (const p of propertyList) {
+    text += "<option value='" + p.title + "'>" + p.title + " (" + p.location + ")</option>";
   }
   document.getElementById("property").innerHTML = text;
 }
 
 function bookProperty(i) {
-  document.getElementById("property").value = properties[i].name;
+  document.getElementById("property").value = propertyList[i].title;
   showSection("book");
-  showMessage("Selected " + properties[i].name + ". Now pick a date and time.", "green");
+  showMessage("Selected " + propertyList[i].title + ". Now pick a date and time.", "green");
 }
 
 function countNote() {
@@ -191,7 +199,7 @@ function bookAppointment() {
     error = "Note must be 100 characters or less.";
   } else {
     for (const a of appointments) {
-      if (a.property === propertyBox.value && a.date === dateBox.value && a.time === timeBox.value) {
+      if (a.renter === renterName && a.property === propertyBox.value && a.date === dateBox.value && a.time === timeBox.value) {
         error = "You already booked this property at this date and time.";
       }
     }
@@ -210,8 +218,10 @@ function bookAppointment() {
     date: dateBox.value,
     time: timeBox.value,
     note: note,
-    status: "Pending"
+    status: "Pending",
+    renter: renterName
   });
+  saveAppointments();
 
   renderAppointments();
   updateStats();
@@ -227,12 +237,9 @@ function bookAppointment() {
 }
 
 function countStatus(status) {
-  if (status === "All") {
-    return appointments.length;
-  }
   let count = 0;
   for (const a of appointments) {
-    if (a.status === status) {
+    if (a.renter === renterName && (status === "All" || a.status === status)) {
       count++;
     }
   }
@@ -260,7 +267,7 @@ function renderAppointments() {
 
   let text = "";
   for (const a of appointments) {
-    if (currentFilter === "All" || a.status === currentFilter) {
+    if (a.renter === renterName && (currentFilter === "All" || a.status === currentFilter)) {
       text += "<tr>" +
                 "<td><strong>" + a.property + "</strong></td>" +
                 "<td>" + a.date + "</td>" +
@@ -281,10 +288,11 @@ function renderAppointments() {
 
 function updateStats() {
   document.getElementById("favCount").innerHTML = favorites.length;
-  document.getElementById("apptCount").innerHTML = appointments.length;
+  document.getElementById("apptCount").innerHTML = countStatus("All");
   document.getElementById("pendingCount").innerHTML = countStatus("Pending");
 }
 
+document.getElementById("welcome").innerHTML = "Welcome back, " + renterName;
 fillPropertySelect();
 showProperties();
 showFavorites();
