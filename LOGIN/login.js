@@ -10,7 +10,7 @@ document.getElementById("login-form").addEventListener("submit", function (e) {
   localStorage.setItem("user", JSON.stringify({ name: username, role: role }));
 
   const rolePages = {
-    renter: "../RENTER/renter.html",
+    renter: "../RENTER/index.php?name=" + username,
     owner: "../OWNER/owner.html",
     admin: "../ADMIN/admin.html",
   };

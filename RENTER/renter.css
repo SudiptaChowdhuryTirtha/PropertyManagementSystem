@@ -49,20 +49,24 @@ body {
   overflow: hidden;
 }
 
-.topnav button {
+.topnav .tab {
+  display: inline-block;
   background-color: white;
   color: #555;
   font-size: 15px;
   padding: 16px 18px 13px;
-  margin: 0;
-  border: none;
   border-bottom: 3px solid white;
-  border-radius: 0;
+  text-decoration: none;
 }
 
-.topnav button:hover {
+.topnav .tab:hover {
   background-color: #f3ecfb;
   color: #663399;
+}
+
+.topnav .active {
+  color: #663399;
+  border-bottom: 3px solid #663399;
 }
 
 .logout {
@@ -96,6 +100,9 @@ body {
 }
 
 .stat-box {
+  display: block;
+  color: #333;
+  text-decoration: none;
   background-color: white;
   border-radius: 10px;
   border-left: 5px solid #663399;
@@ -169,9 +176,13 @@ h2 {
   font-size: 13px;
 }
 
+.filters .btn {
+  margin: 0;
+}
+
 .filters {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 2fr 1fr auto;
   gap: 10px;
   background-color: #f7f4fb;
   padding: 12px;
@@ -369,10 +380,25 @@ textarea {
 }
 
 .message {
-  display: none;
   padding: 10px 12px;
   border-radius: 6px;
   font-weight: bold;
+  color: #1e7b3c;
+  background-color: #e3f5e9;
+}
+
+.error {
+  color: #c0392b;
+  font-size: 13px;
+}
+
+.inline-form {
+  display: inline;
+}
+
+.link-btn {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .info-box {
@@ -402,16 +428,25 @@ textarea {
   margin-left: 10px;
 }
 
-.filter-buttons button {
+.filter-buttons a {
+  display: inline-block;
   background-color: white;
   color: #555;
+  font-size: 14px;
+  padding: 8px 14px;
   border: 1px solid #ddd;
   border-radius: 20px;
   margin: 0 6px 14px 0;
+  text-decoration: none;
 }
 
-.filter-buttons button:hover {
+.filter-buttons a:hover {
   background-color: #f3ecfb;
+}
+
+.filter-buttons .selected {
+  background-color: #663399;
+  color: white;
 }
 
 .appt-table {
@@ -442,17 +477,17 @@ textarea {
   border-radius: 12px;
 }
 
-.pending {
+.Pending {
   background-color: #fff1db;
   color: #b85c00;
 }
 
-.approved {
+.Approved {
   background-color: #e3f5e9;
   color: #1e7b3c;
 }
 
-.rejected {
+.Rejected {
   background-color: #fde8e8;
   color: #c0392b;
 }
